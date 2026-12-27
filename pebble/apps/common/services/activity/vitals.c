@@ -255,6 +255,16 @@ void activity_vitals_prv_minute_handler(time_t utc_now) {
   prv_add_sleep(state, utc_now, true /*restful*/, &s_vitals.restful_until_utc);
 }
 
+bool activity_vitals_prv_get_at(time_t utc, uint8_t *energy, uint8_t *stress) {
+  if ((uint32_t)time_util_get_day(utc) != s_vitals.day) {
+    return false;
+  }
+  const int minute_of_day = time_util_get_minute_of_day(utc);
+  *energy = s_vitals.energy.history[minute_of_day / ACTIVITY_ENERGY_SLOT_MINUTES];
+  *stress = s_vitals.stress.history[minute_of_day / ACTIVITY_STRESS_SLOT_MINUTES];
+  return true;
+}
+
 bool activity_get_energy(ActivityEnergy *energy) {
   if (!activity_is_initialized()) {
     return false;

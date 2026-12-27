@@ -3495,6 +3495,23 @@ PBL_TEST(activity, energy_survives_reboot) {
   pbl_test_assert(prv_get_score() >= score - 1);
 }
 
+PBL_TEST(activity, scores_of_a_minute) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  s_test_alg_state.vmc = 100;
+  prv_feed_canned_accel_data(1 * PBL_SEC_PER_HOUR, 20, ActivitySleepStateAwake);
+
+  uint8_t energy = 1;
+  uint8_t stress = 1;
+  pbl_test_assert(activity_vitals_prv_get_at(pbl_realtime() - PBL_SEC_PER_MIN, &energy, &stress));
+  pbl_test_assert_eq(energy, prv_get_score());
+  pbl_test_assert_eq(stress, ACTIVITY_STRESS_MOVING);
+
+  energy = 1;
+  pbl_test_assert(!activity_vitals_prv_get_at(pbl_realtime() - PBL_SEC_PER_DAY, &energy, &stress));
+  pbl_test_assert_eq(energy, 1);
+}
+
 PBL_TEST(activity, energy_holds_while_not_worn) {
   activity_start_tracking(false /*test_mode*/);
   fake_sys_work_callbacks_invoke_pending();

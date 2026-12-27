@@ -105,9 +105,10 @@ typedef struct PBL_PACKED {
  * - 7: added heart rate;
  * - 12: added total heart rate weight;
  * - 13: added heart rate zone;
- * - 14: added SpO2 percent and quality.
+ * - 14: added SpO2 percent and quality;
+ * - 15: added energy and stress.
  */
-#define ALG_DLS_MINUTES_RECORD_VERSION 14
+#define ALG_DLS_MINUTES_RECORD_VERSION 15
 
 static_assert((ALG_DLS_MINUTES_RECORD_VERSION & (1 << 2)) > 0,
               "Android 3.10-4.0 requires bit 2 to be set");
@@ -143,6 +144,12 @@ typedef struct PBL_PACKED {
   uint8_t spo2_percent;
   /** SpO2 signal quality (@c HeartRateQuality value), 0 if none. */
   uint8_t spo2_quality;
+
+  // New fields added in version 15
+  /** Energy score, 0-100, 255 if unknown. */
+  uint8_t energy;
+  /** Stress score, 0-100, 254 while moving, 255 if unknown. */
+  uint8_t stress;
 } AlgMinuteDLSSample;
 
 /**

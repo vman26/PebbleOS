@@ -58,4 +58,16 @@ void activity_vitals_prv_save(struct pbl_settings_file *file);
  */
 void activity_vitals_prv_minute_handler(time_t utc_now);
 
+/**
+ * @brief Get the scores around a minute of today, with a resolution of half an hour.
+ *
+ * What is known about a minute can still change, as sleep is recognized late.
+ *
+ * @param utc UTC time of the minute.
+ * @param[out] energy Energy score, @ref ACTIVITY_ENERGY_SLOT_NONE if unknown.
+ * @param[out] stress Stress score, or @ref ACTIVITY_STRESS_MOVING or @ref ACTIVITY_STRESS_NONE.
+ * @return false if it was not today, leaving the scores unchanged.
+ */
+bool activity_vitals_prv_get_at(time_t utc, uint8_t *energy, uint8_t *stress);
+
 /** @} */

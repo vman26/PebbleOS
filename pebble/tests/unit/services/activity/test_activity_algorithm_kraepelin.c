@@ -283,6 +283,15 @@ void activity_metrics_prv_get_spo2_sample(uint8_t *percent_out, uint8_t *quality
   *quality_out = 0;
 }
 
+static uint8_t s_energy;
+static uint8_t s_stress;
+
+bool activity_vitals_prv_get_at(time_t utc, uint8_t *energy, uint8_t *stress) {
+  *energy = s_energy;
+  *stress = s_stress;
+  return true;
+}
+
 void activity_metrics_prv_reset_hr_stats(void) {
   s_activity_next_heart_rate_bpm = 0;
   s_activity_next_heart_rate_zone = 0;
@@ -486,6 +495,9 @@ PBL_TEST_SETUP(activity_algorithm_kraepelin) {
   pbl_fs_format("/");
 
   // Init the algorithm
+  s_num_dls_records = 0;
+  s_energy = 0;
+  s_stress = 0;
   s_activity_next_resting_calories = 0;
   s_activity_next_distance_mm = 0;
   s_activity_next_active_calories = 0;
@@ -538,6 +550,27 @@ PBL_TEST(activity_algorithm_kraepelin, data_logging_test) {
                              &minute_data[(j * ALG_MINUTES_PER_DLS_RECORD) + i],
                              sizeof(minute_data[i]));
     }
+  }
+}
+
+// ------------------------------------------------------------------------------------
+// The scores sent are those known when the record is complete, not those of the minute itself
+PBL_TEST(activity_algorithm_kraepelin, data_logging_scores) {
+  AlgMinuteDLSSample minute_data[ALG_MINUTES_PER_DLS_RECORD];
+  prv_create_test_data(ALG_MINUTES_PER_DLS_RECORD, minute_data);
+
+  s_energy = 40;
+  s_stress = 255;
+  prv_feed_minute_data(ALG_MINUTES_PER_DLS_RECORD - 1, minute_data, false /*simulate_bg_delays*/);
+  s_energy = 55;
+  s_stress = 20;
+  prv_feed_minute_data(1, &minute_data[ALG_MINUTES_PER_DLS_RECORD - 1],
+                       false /*simulate_bg_delays*/);
+
+  pbl_test_assert_eq(s_num_dls_records, 1);
+  for (int i = 0; i < ALG_MINUTES_PER_DLS_RECORD; i++) {
+    pbl_test_assert_eq(s_dls_records[0].samples[i].energy, 55);
+    pbl_test_assert_eq(s_dls_records[0].samples[i].stress, 20);
   }
 }
 
