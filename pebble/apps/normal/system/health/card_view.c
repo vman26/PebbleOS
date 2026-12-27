@@ -7,6 +7,8 @@
 #include "hr_summary_card.h"
 #include "sleep_summary_card.h"
 
+#include <pbl/util/size.h>
+
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
 #include <pebble/applib/app_malloc.h>
@@ -83,28 +85,55 @@ static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
 // Private Functions
 //
 
-static int prv_get_next_card_idx(Card current, bool up) {
-  const int direction = up ? 1 : -1;
-  int next = current + direction;
-
-// Skip over the HR card if we don't support it
+//! Order of the cards, from the one next to the watchface
+static const Card s_card_order[] = {
+  Card_ActivitySummary,
 #ifdef CONFIG_SERVICE_HRM
-  if (next == Card_HrSummary && !activity_is_hrm_present()) {
-    next = next + direction;
+  Card_HrSummary,
+#endif
+  Card_SleepSummary,
+};
+
+#ifdef CONFIG_SERVICE_HRM
+//! With heart rate monitoring off, its card only says how to turn it on
+static const Card s_card_order_hr_disabled[] = {
+  Card_ActivitySummary,
+  Card_SleepSummary,
+  Card_HrSummary,
+};
+#endif
+
+static bool prv_is_card_supported(Card card) {
+#ifdef CONFIG_SERVICE_HRM
+  if (card == Card_HrSummary) {
+    return activity_is_hrm_present();
   }
-  // if heart rate is diabled, change the order of cards to Activity <-> Sleep <-> HR
-  else if (activity_is_hrm_present() && !activity_prefs_heart_rate_is_enabled()) {
-    if (current == Card_ActivitySummary) {
-      next = up ? Card_SleepSummary : BACK_TO_WATCHFACE;
-    } else if (current == Card_SleepSummary) {
-      next = up ? Card_HrSummary : Card_ActivitySummary;
-    } else if (current == Card_HrSummary) {
-      next = up ? CardCount : Card_SleepSummary;
-    }
+#endif
+  return true;
+}
+
+static int prv_get_next_card_idx(Card current, bool up) {
+  const Card *order = s_card_order;
+  int num_cards = PBL_ARRAY_SIZE(s_card_order);
+#ifdef CONFIG_SERVICE_HRM
+  if (activity_is_hrm_present() && !activity_prefs_heart_rate_is_enabled()) {
+    order = s_card_order_hr_disabled;
+    num_cards = PBL_ARRAY_SIZE(s_card_order_hr_disabled);
   }
 #endif
 
-  return next;
+  int i = 0;
+  while (i < num_cards && order[i] != current) {
+    i++;
+  }
+  do {
+    i += up ? 1 : -1;
+  } while (i >= 0 && i < num_cards && !prv_is_card_supported(order[i]));
+
+  if (i < 0) {
+    return BACK_TO_WATCHFACE;
+  }
+  return (i < num_cards) ? (int)order[i] : CardCount;
 }
 
 static Card prv_get_last_card_idx(void) {
