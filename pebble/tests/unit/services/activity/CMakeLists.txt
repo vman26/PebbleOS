@@ -77,6 +77,11 @@ pebble_unit_test(test_health_util
     pebble/apps/common/services/activity/health_util.c
 )
 
+pebble_unit_test(test_activity_stress
+  SOURCES
+    pebble/apps/common/services/activity/stress.c
+)
+
 pebble_unit_test(test_hr_util
   SOURCES
     pebble/apps/common/services/activity/hr_util.c

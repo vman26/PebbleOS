@@ -13,6 +13,7 @@ set(sources
   hr_util.c
   insights_settings.c
   kraepelin/activity_algorithm_kraepelin.c
+  stress.c
   workout_service.c
 )
 pbl_library()
