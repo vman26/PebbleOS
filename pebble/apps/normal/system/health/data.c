@@ -361,3 +361,7 @@ int32_t health_data_energy_get_used(HealthData *health_data) {
   }
   return prv_energy_points(used);
 }
+
+int32_t health_data_energy_get_used_by(HealthData *health_data, ActivityEnergyUse use) {
+  return prv_energy_points(health_data->energy.used[use]);
+}

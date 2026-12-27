@@ -219,3 +219,8 @@ int32_t health_data_energy_get_charged(HealthData *health_data);
 //! Get the points of energy used today
 //! @param health_data A pointer to the health data to use
 int32_t health_data_energy_get_used(HealthData *health_data);
+
+//! Get the points of energy that something used today
+//! @param health_data A pointer to the health data to use
+//! @param use What used it
+int32_t health_data_energy_get_used_by(HealthData *health_data, ActivityEnergyUse use);

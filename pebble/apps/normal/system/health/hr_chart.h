@@ -63,3 +63,10 @@ void health_hr_chart_deinit(HealthHrChart *chart);
 
 //! Draws a 24 hour range chart of the day's heart rate, one bar per hour, in the given bounds
 void health_hr_chart_draw(GContext *ctx, const GRect *bounds, HealthHrChart *chart);
+
+//! Format an hour for the x axis, e.g. "6" or "6AM"
+//! @param buffer Buffer for the text
+//! @param size Size of the buffer
+//! @param hour Hour of the day
+//! @param show_am_pm Whether to tell AM from PM, with a 12h clock
+void health_hr_chart_format_hour(char *buffer, size_t size, int hour, bool show_am_pm);

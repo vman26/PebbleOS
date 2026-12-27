@@ -126,3 +126,7 @@ bool PBL_WEAK activity_stop_tracking(void) {
 bool PBL_WEAK activity_get_energy(ActivityEnergy *energy) {
   return false;
 }
+
+bool PBL_WEAK activity_is_hrm_present(void) {
+  return true;
+}
