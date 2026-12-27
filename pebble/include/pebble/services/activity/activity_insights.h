@@ -61,6 +61,8 @@ typedef enum ActivityInsightType {
   ActivityInsightType_ActivitySessionRun,
   /** Open workout session. */
   ActivityInsightType_ActivitySessionOpen,
+  /** Stress stayed raised. */
+  ActivityInsightType_StressRaised,
 } ActivityInsightType;
 
 /** @brief User responses to an insight, reported to analytics. */

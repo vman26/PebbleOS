@@ -15,6 +15,7 @@
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/hr_util.h>
 #include <pebble/services/activity/insights_settings.h>
+#include <pebble/services/activity/vitals.h>
 #include <pebble/services/blob_db/api.h>
 
 // Stubs
@@ -88,7 +89,16 @@ uint16_t activity_prefs_get_activity_summary_minute(void) {
   return s_activity_summary_minute;
 }
 
+static bool s_activity_insights_enabled;
+
 bool activity_prefs_activity_insights_are_enabled(void) {
+  return s_activity_insights_enabled;
+}
+
+static ActivityStress s_stress;
+
+bool activity_get_stress(ActivityStress *stress) {
+  *stress = s_stress;
   return true;
 }
 
@@ -447,6 +457,8 @@ PBL_TEST_SETUP(activity_insights) {
   s_health_app_opened_version = 0;
 
   s_data = (StaticData){};
+  s_stress = (ActivityStress){};
+  s_activity_insights_enabled = true;
   s_activity_summary_minute = ACTIVITY_DEFAULT_SUMMARY_MINUTE;
   s_timeline_exists = true;
   s_blobdb_subscription = nullptr;
@@ -1749,4 +1761,32 @@ PBL_TEST(activity_insights, times_stored_as_32_bits) {
   const ActivitySettingsKey unset = ActivitySettingsKeyLastStepActivityUTC;
   pbl_test_assert(activity_private_settings_get_time(file, unset, now) == 0);
   activity_private_settings_close(file);
+}
+
+// ---------------------------------------------------------------------------------------
+// Test that stress which stays raised suggests the breathing exercise, but not too often
+PBL_TEST(activity_insights, stress_raised) {
+  activity_insights_init(pbl_realtime());
+
+  s_stress.raised_minutes = 19;
+  prv_minute_update(1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+
+  // Not while asleep, or with the insights turned off
+  s_stress.raised_minutes = 20;
+  s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateLightSleep;
+  prv_minute_update(1);
+  s_data.metric_history[ActivityMetricSleepState][0] = ActivitySleepStateAwake;
+  s_activity_insights_enabled = false;
+  prv_minute_update(1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 0);
+
+  s_activity_insights_enabled = true;
+  prv_minute_update(1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+
+  prv_minute_update((4 * PBL_MIN_PER_HOUR) - 1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 1);
+  prv_minute_update(1);
+  pbl_test_assert_eq(fake_kernel_services_notifications_ancs_notifications_count(), 2);
 }

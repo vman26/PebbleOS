@@ -428,8 +428,17 @@ HealthCardView *health_card_view_create(HealthData *health_data) {
   // set starting card based on launch args
   HealthLaunchArgs launch_args = {.args = app_launch_get_args()};
 
-  health_card_view->current_card_index =
-      (launch_args.card_type == HealthCardType_Sleep) ? Card_SleepSummary : Card_ActivitySummary;
+  switch (launch_args.card_type) {
+    case HealthCardType_Sleep:
+      health_card_view->current_card_index = Card_SleepSummary;
+      break;
+    case HealthCardType_Breathe:
+      health_card_view->current_card_index = Card_BreatheSummary;
+      break;
+    default:
+      health_card_view->current_card_index = Card_ActivitySummary;
+      break;
+  }
 
   // set window background
   prv_set_window_background_color(health_card_view);
