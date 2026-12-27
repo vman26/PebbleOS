@@ -28,6 +28,7 @@
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/health_permission.h>
+#include <pebble/services/activity/vitals.h>
 #include <pebble/services/alarms/alarm.h>
 #include <pebble/services/battery/battery_charger.h>
 #include <pebble/services/battery/battery_state.h>
@@ -651,6 +652,8 @@ static void PBL_NOINLINE prv_update_storage(time_t utc_sec) {
         }
       }
 
+      activity_vitals_prv_save(file);
+
       s_activity_state.update_settings_counter = ACTIVITY_SETTINGS_UPDATE_MIN;
     }
 
@@ -676,6 +679,9 @@ static void PBL_NOINLINE prv_process_minute_data_tail(time_t utc_sec) {
 
     // Call the activity sessions minute handler
     activity_sessions_prv_minute_handler(utc_sec);
+
+    // Before the backing store is updated, for the sleep it accounts for to be stored with it
+    activity_vitals_prv_minute_handler(utc_sec);
 
     // Update our backing store if necessary
     prv_update_storage(utc_sec);
@@ -1226,6 +1232,8 @@ bool activity_init(void) {
 
   // Load in the saved activities
   activity_sessions_prv_init(file, utc_now);
+
+  activity_vitals_prv_init(file, utc_now);
 
   // Init variables used to compute the derived metrics
   s_activity_state.steps_per_minute_last_steps = s_activity_state.step_data.steps;

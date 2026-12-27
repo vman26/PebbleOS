@@ -25,6 +25,8 @@ typedef enum HealthCardType {
   HealthCardType_Activity = 0,
   /** Sleep summary. */
   HealthCardType_Sleep,
+  /** Breathing exercise. */
+  HealthCardType_Breathe,
   /** Number of card types. */
   HealthCardTypeCount
 } HealthCardType;

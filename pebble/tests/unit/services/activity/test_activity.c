@@ -25,6 +25,7 @@
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/health_events.h>
 #include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
+#include <pebble/services/activity/vitals.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
 #include <pebble/services/protobuf_log/protobuf_log.h>
@@ -413,6 +414,7 @@ typedef struct {
   time_t last_sleep_utc;
 
   uint8_t orientation;
+  uint16_t vmc;
 
 } AlgorithmState;
 static AlgorithmState s_test_alg_state;
@@ -621,6 +623,7 @@ void activity_algorithm_minute_handler(time_t utc_sec, AlgMinuteRecord *record_o
   s_test_alg_state.last_sleep_utc = utc_sec;
 
   record_out->data.base.orientation = s_test_alg_state.orientation;
+  record_out->data.base.vmc = s_test_alg_state.vmc;
 }
 
 bool activity_algorithm_minute_file_info(bool compact_first, uint32_t *num_records,
@@ -3431,4 +3434,126 @@ PBL_TEST(activity, reboot_after_dst_end_keeps_today) {
   prv_activity_init_and_set_enabled(true);
   ASSERT_EQUAL_METRIC_HISTORY(ActivityMetricStepCount,
                               ((const uint32_t[ACTIVITY_HISTORY_DAYS]){1234, 0, 0, 0, 0, 0, 0}));
+}
+
+// ---------------------------------------------------------------------------------------
+static ActivityEnergy prv_get_energy(void) {
+  ActivityEnergy energy;
+  pbl_test_assert(activity_get_energy(&energy));
+  return energy;
+}
+
+static int prv_get_score(void) {
+  const ActivityEnergy energy = prv_get_energy();
+  return activity_energy_get_score(&energy);
+}
+
+PBL_TEST(activity, energy_follows_sleep) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+
+  s_test_alg_state.vmc = 100;
+
+  // It is 5pm
+  const int start = prv_get_score();
+  prv_feed_canned_accel_data(5 * PBL_SEC_PER_HOUR, 20, ActivitySleepStateAwake);
+  const int bedtime = prv_get_score();
+  pbl_test_assert(bedtime < start - 10);
+
+  prv_feed_canned_accel_data(4 * PBL_SEC_PER_HOUR, 0, ActivitySleepStateLightSleep);
+  const int light = prv_get_score();
+  pbl_test_assert(light > bedtime + 25);
+
+  prv_feed_canned_accel_data(1 * PBL_SEC_PER_HOUR, 0, ActivitySleepStateRestfulSleep);
+  prv_feed_canned_accel_data(1 * PBL_SEC_PER_HOUR, 20, ActivitySleepStateAwake);
+  const ActivityEnergy energy = prv_get_energy();
+  pbl_test_assert(energy.woke_at > light + 5);
+  pbl_test_assert(energy.woke_at > activity_energy_get_score(&energy));
+  // Asleep from midnight to 3am
+  pbl_test_assert_eq(energy.asleep_slots, 0x3f);
+}
+
+PBL_TEST(activity, energy_survives_reboot) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  s_test_alg_state.vmc = 100;
+  prv_feed_canned_accel_data(8 * PBL_SEC_PER_HOUR, 0, ActivitySleepStateLightSleep);
+  prv_feed_canned_accel_data(1 * PBL_SEC_PER_HOUR, 20, ActivitySleepStateAwake);
+  const int score = prv_get_score();
+  pbl_test_assert(score > 70);
+
+  // The stored sleep must not count again
+  activity_stop_tracking();
+  fake_sys_work_callbacks_invoke_pending();
+  prv_activity_init_and_set_enabled(true);
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  s_test_alg_state.vmc = 100;
+  pbl_test_assert_eq(prv_get_score(), score);
+  prv_feed_canned_accel_data(10 * PBL_SEC_PER_MIN, 20, ActivitySleepStateAwake);
+  pbl_test_assert(prv_get_score() <= score);
+  pbl_test_assert(prv_get_score() >= score - 1);
+}
+
+PBL_TEST(activity, scores_of_a_minute) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  s_test_alg_state.vmc = 100;
+  prv_feed_canned_accel_data(1 * PBL_SEC_PER_HOUR, 20, ActivitySleepStateAwake);
+
+  uint8_t energy = 1;
+  uint8_t stress = 1;
+  pbl_test_assert(activity_vitals_prv_get_at(pbl_realtime() - PBL_SEC_PER_MIN, &energy, &stress));
+  pbl_test_assert_eq(energy, prv_get_score());
+  pbl_test_assert_eq(stress, ACTIVITY_STRESS_MOVING);
+
+  energy = 1;
+  pbl_test_assert(!activity_vitals_prv_get_at(pbl_realtime() - PBL_SEC_PER_DAY, &energy, &stress));
+  pbl_test_assert_eq(energy, 1);
+}
+
+PBL_TEST(activity, energy_holds_while_not_worn) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+  prv_feed_canned_accel_data(3 * PBL_SEC_PER_HOUR, 0, ActivitySleepStateAwake);
+  const int score = prv_get_score();
+  prv_feed_canned_accel_data(10 * PBL_SEC_PER_HOUR, 0, ActivitySleepStateAwake);
+  pbl_test_assert_eq(prv_get_score(), score);
+}
+
+static void prv_advance_minutes_hr(int minutes, uint8_t bpm) {
+  for (int i = 0; i < minutes; i++) {
+    prv_advance_time_hr(PBL_SEC_PER_MIN, bpm, CONF_GOOD, false /*force_continuous*/);
+    // As the algorithm does every minute
+    activity_metrics_prv_reset_hr_stats();
+  }
+}
+
+PBL_TEST(activity, stress_follows_heart_rate) {
+  activity_start_tracking(false /*test_mode*/);
+  fake_sys_work_callbacks_invoke_pending();
+
+  s_test_alg_state.vmc = 100;
+  s_test_alg_state.orientation = 0x11; // Not flat
+
+  ActivityStress stress;
+  pbl_test_assert(activity_get_stress(&stress));
+  pbl_test_assert_eq(stress.current, ACTIVITY_STRESS_NONE);
+
+  // The resting heart rate is 70 until it is learned
+  prv_advance_minutes_hr(30, 72);
+  pbl_test_assert(activity_get_stress(&stress));
+  pbl_test_assert_eq(activity_stress_get_level(stress.current), ActivityStressLevel_Rest);
+
+  prv_advance_minutes_hr(40, 105);
+  pbl_test_assert(activity_get_stress(&stress));
+  pbl_test_assert_eq(activity_stress_get_level(stress.current), ActivityStressLevel_High);
+  pbl_test_assert(stress.raised_minutes >= 19);
+
+  // No steps but too high for stress: effort
+  prv_advance_minutes_hr(20, 140);
+  pbl_test_assert(activity_get_stress(&stress));
+  pbl_test_assert_eq(stress.current, ACTIVITY_STRESS_MOVING);
+  pbl_test_assert_eq(stress.raised_minutes, 0);
+  pbl_test_assert(prv_get_energy().used[ActivityEnergyUse_Activity] > 0);
 }

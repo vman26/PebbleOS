@@ -256,6 +256,8 @@ typedef enum {
   ActivitySettingsKeyHeartRateZone2Minutes,
   /** Minutes in heart rate zone 3 today (@ref ActivityScalarStore). */
   ActivitySettingsKeyHeartRateZone3Minutes,
+  /** Energy score and stress (activity_vitals_prv_save()). */
+  ActivitySettingsKeyVitals,
 } ActivitySettingsKey;
 
 /**

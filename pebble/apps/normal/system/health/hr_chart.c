@@ -108,7 +108,7 @@ static size_t prv_cluster_bucket(const HealthHrChartData *data, int bucket,
   return health_hr_chart_cluster(readings, num_readings, clusters, BUCKET_MINUTES);
 }
 
-static void prv_format_hour(char *buffer, size_t size, int hour, bool show_am_pm) {
+void health_hr_chart_format_hour(char *buffer, size_t size, int hour, bool show_am_pm) {
   const char *format = clock_is_24h_style()
                            ? pbl_i18n_noop("%k")
                            : (show_am_pm ? pbl_i18n_noop("%l%p") : pbl_i18n_noop("%l"));
@@ -122,8 +122,8 @@ static void prv_format_hour(char *buffer, size_t size, int hour, bool show_am_pm
 
 static void prv_format_hour_labels(HealthHrChart *chart, bool show_am_pm) {
   for (int i = 0; i < HEALTH_HR_CHART_NUM_HOUR_LABELS; i++) {
-    prv_format_hour(chart->hour_labels[i], sizeof(chart->hour_labels[i]), i * GRID_HOURS,
-                    show_am_pm);
+    health_hr_chart_format_hour(chart->hour_labels[i], sizeof(chart->hour_labels[i]),
+                                i * GRID_HOURS, show_am_pm);
   }
 }
 

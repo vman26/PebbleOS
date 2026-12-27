@@ -7,12 +7,15 @@ set(sources
   activity_insights.c
   activity_metrics.c
   activity_sessions.c
+  energy.c
   health_events.c
   health_permission.c
   health_util.c
   hr_util.c
   insights_settings.c
   kraepelin/activity_algorithm_kraepelin.c
+  stress.c
+  vitals.c
   workout_service.c
 )
 pbl_library()

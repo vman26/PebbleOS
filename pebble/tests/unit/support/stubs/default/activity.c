@@ -5,6 +5,7 @@
 #include <pbl/util/time.h>
 
 #include <pebble/services/activity/activity_private.h>
+#include <pebble/services/activity/vitals.h>
 
 PBL_WEAK struct pbl_wire_channel activity_tracking_chan;
 
@@ -119,5 +120,17 @@ bool PBL_WEAK activity_start_tracking(bool test_mode) {
 }
 
 bool PBL_WEAK activity_stop_tracking(void) {
+  return true;
+}
+
+bool PBL_WEAK activity_get_energy(ActivityEnergy *energy) {
+  return false;
+}
+
+bool PBL_WEAK activity_get_stress(ActivityStress *stress) {
+  return false;
+}
+
+bool PBL_WEAK activity_is_hrm_present(void) {
   return true;
 }

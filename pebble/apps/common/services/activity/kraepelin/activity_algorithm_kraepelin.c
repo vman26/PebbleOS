@@ -26,6 +26,7 @@
 #include <pebble/services/activity/activity_algorithm.h>
 #include <pebble/services/activity/activity_private.h>
 #include <pebble/services/activity/kraepelin/activity_algorithm_kraepelin.h>
+#include <pebble/services/activity/vitals.h>
 #include <pebble/services/battery/battery_state.h>
 #include <pebble/services/data_logging/data_logging_service.h>
 #include <pebble/services/hrm/hrm_manager_private.h>
@@ -506,6 +507,9 @@ static void PBL_NOINLINE prv_set_dls_minute_record_entry(AlgMinuteDLSRecord *dls
   // Put in this minute
   dls_record->samples[sample_idx] = *data;
   dls_record->hdr.num_samples = sample_idx + 1;
+  // Sleep may have been recognized since, which changes the scores
+  activity_vitals_prv_get_at(sample_utc, &dls_record->samples[sample_idx].energy,
+                             &dls_record->samples[sample_idx].stress);
 
   if (was_sleeping && (dls_record->samples[sample_idx].base.steps != 0)) {
     // Subtract from our total steps since we decided we were definitely sleeping during
@@ -968,6 +972,10 @@ static uint32_t PBL_NOINLINE prv_fill_minute_record(time_t utc_sec, AlgMinuteDLS
 
   // Fill in any SpO2 reading taken this minute (0 = none)
   activity_metrics_prv_get_spo2_sample(&m_rec->spo2_percent, &m_rec->spo2_quality);
+
+  m_rec->energy = ACTIVITY_ENERGY_SLOT_NONE;
+  m_rec->stress = ACTIVITY_STRESS_NONE;
+  activity_vitals_prv_get_at(utc_sec, &m_rec->energy, &m_rec->stress);
 
   return minute_distance_mm;
 }
@@ -1457,6 +1465,8 @@ bool activity_algorithm_test_send_fake_minute_data_dls_record(void) {
       .heart_rate_bpm = 60 + i,
       .heart_rate_total_weight_x100 = 100 + i,
       .heart_rate_zone = hr_util_get_hr_zone(60 + i),
+      .energy = 80 - i,
+      .stress = 30 + i,
     };
   }
 

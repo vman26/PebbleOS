@@ -14,6 +14,7 @@
 
 #include <pebble/applib/app_malloc.h>
 #include <pebble/applib/health_service_private.h>
+#include <pebble/services/activity/vitals.h>
 #include <pebble/services/time.h>
 #include <pebble/syscalls.h>
 
@@ -143,6 +144,9 @@ void health_data_update(HealthData *health_data) {
   //! HR related data
   health_data_update_current_bpm(health_data);
   prv_update_hr_zone_minutes(health_data);
+
+  health_data_update_energy(health_data);
+  health_data_update_stress(health_data);
 }
 
 void health_data_update_step_derived_metrics(HealthData *health_data) {
@@ -332,4 +336,51 @@ int32_t health_data_hr_get_zone2_minutes(HealthData *health_data) {
 
 int32_t health_data_hr_get_zone3_minutes(HealthData *health_data) {
   return health_data->hr_zone3_minutes;
+}
+
+void health_data_update_energy(HealthData *health_data) {
+  activity_get_energy(&health_data->energy);
+}
+
+//! Rounded to the closest point
+static int32_t prv_energy_points(int32_t units) {
+  return PBL_DIV_ROUND_CLOSEST(units, ACTIVITY_ENERGY_UNITS_PER_POINT);
+}
+
+uint8_t health_data_energy_get_score(HealthData *health_data) {
+  return activity_energy_get_score(&health_data->energy);
+}
+
+int32_t health_data_energy_get_charged(HealthData *health_data) {
+  return prv_energy_points(health_data->energy.charged);
+}
+
+int32_t health_data_energy_get_used(HealthData *health_data) {
+  int32_t used = 0;
+  for (int i = 0; i < ActivityEnergyUseCount; i++) {
+    used += health_data->energy.used[i];
+  }
+  return prv_energy_points(used);
+}
+
+int32_t health_data_energy_get_used_by(HealthData *health_data, ActivityEnergyUse use) {
+  return prv_energy_points(health_data->energy.used[use]);
+}
+
+void health_data_update_stress(HealthData *health_data) {
+  if (!activity_get_stress(&health_data->stress)) {
+    health_data->stress = (ActivityStress){.current = ACTIVITY_STRESS_NONE};
+  }
+}
+
+uint8_t health_data_stress_get_current(HealthData *health_data) {
+  return health_data->stress.current;
+}
+
+uint8_t health_data_stress_get_average(HealthData *health_data) {
+  return activity_stress_get_average(&health_data->stress);
+}
+
+int32_t health_data_stress_get_minutes(HealthData *health_data, ActivityStressLevel level) {
+  return health_data->stress.level_minutes[level];
 }

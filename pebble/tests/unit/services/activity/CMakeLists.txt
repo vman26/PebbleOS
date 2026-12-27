@@ -9,7 +9,10 @@ pebble_unit_test(test_activity
     pebble/apps/common/services/activity/activity_metrics.c
     pebble/apps/common/services/activity/activity_sessions.c
     pebble/apps/common/services/activity/activity_calculators.c
+    pebble/apps/common/services/activity/energy.c
     pebble/apps/common/services/activity/hr_util.c
+    pebble/apps/common/services/activity/stress.c
+    pebble/apps/common/services/activity/vitals.c
     pebble/apps/normal/shell/normal/prefs.c
     pebble/tests/unit/support/stubs/stubs_system_resource.c
     pebble/tests/unit/support/fakes/fake_accel_service.c
@@ -26,6 +29,12 @@ pebble_unit_test(test_activity
     CONFIG_SERVICE_LIGHT_DARK_THRESHOLD=0
     CONFIG_SERVICE_ACCEL_MANAGER_DEFAULT_SENSITIVITY=55
   FUZZ
+)
+
+pebble_unit_test(test_activity_energy
+  SOURCES
+    pebble/apps/common/services/activity/energy.c
+    pebble/apps/common/services/activity/stress.c
 )
 
 pebble_unit_test(test_activity_insights
@@ -75,6 +84,11 @@ pebble_unit_test(test_activity_algorithm_kraepelin
 pebble_unit_test(test_health_util
   SOURCES
     pebble/apps/common/services/activity/health_util.c
+)
+
+pebble_unit_test(test_activity_stress
+  SOURCES
+    pebble/apps/common/services/activity/stress.c
 )
 
 pebble_unit_test(test_hr_util

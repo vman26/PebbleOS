@@ -4,8 +4,13 @@
 #include "card_view.h"
 
 #include "activity_summary_card.h"
+#include "breathe_summary_card.h"
+#include "energy_summary_card.h"
 #include "hr_summary_card.h"
 #include "sleep_summary_card.h"
+#include "stress_summary_card.h"
+
+#include <pbl/util/size.h>
 
 #include <pebble/applib/app_launch_button.h>
 #include <pebble/applib/app_launch_reason.h>
@@ -26,6 +31,11 @@ typedef enum {
   Card_HrSummary,
 #endif
   Card_SleepSummary,
+  Card_EnergySummary,
+#ifdef CONFIG_SERVICE_HRM
+  Card_StressSummary,
+#endif
+  Card_BreatheSummary,
   CardCount
 } Card;
 
@@ -53,6 +63,11 @@ static Layer *(*s_card_view_create[CardCount])(HealthData *health_data) = {
   [Card_HrSummary] = health_hr_summary_card_create,
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_create,
+  [Card_EnergySummary] = health_energy_summary_card_create,
+#ifdef CONFIG_SERVICE_HRM
+  [Card_StressSummary] = health_stress_summary_card_create,
+#endif
+  [Card_BreatheSummary] = health_breathe_summary_card_create,
 };
 
 static void (*s_card_view_select_click_handler[CardCount])(Layer *layer) = {
@@ -61,6 +76,11 @@ static void (*s_card_view_select_click_handler[CardCount])(Layer *layer) = {
   [Card_HrSummary] = health_hr_summary_card_select_click_handler,
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_select_click_handler,
+  [Card_EnergySummary] = health_energy_summary_card_select_click_handler,
+#ifdef CONFIG_SERVICE_HRM
+  [Card_StressSummary] = health_stress_summary_card_select_click_handler,
+#endif
+  [Card_BreatheSummary] = health_breathe_summary_card_select_click_handler,
 };
 
 static GColor (*s_card_view_get_bg_color[CardCount])(Layer *layer) = {
@@ -69,6 +89,11 @@ static GColor (*s_card_view_get_bg_color[CardCount])(Layer *layer) = {
   [Card_HrSummary] = health_hr_summary_card_get_bg_color,
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_get_bg_color,
+  [Card_EnergySummary] = health_energy_summary_card_get_bg_color,
+#ifdef CONFIG_SERVICE_HRM
+  [Card_StressSummary] = health_stress_summary_card_get_bg_color,
+#endif
+  [Card_BreatheSummary] = health_breathe_summary_card_get_bg_color,
 };
 
 static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
@@ -77,34 +102,68 @@ static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
   [Card_HrSummary] = health_hr_summary_show_select_indicator,
 #endif
   [Card_SleepSummary] = health_sleep_summary_show_select_indicator,
+  [Card_EnergySummary] = health_energy_summary_show_select_indicator,
+#ifdef CONFIG_SERVICE_HRM
+  [Card_StressSummary] = health_stress_summary_show_select_indicator,
+#endif
+  [Card_BreatheSummary] = health_breathe_summary_show_select_indicator,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Private Functions
 //
 
-static int prv_get_next_card_idx(Card current, bool up) {
-  const int direction = up ? 1 : -1;
-  int next = current + direction;
-
-// Skip over the HR card if we don't support it
+//! Order of the cards, from the one next to the watchface
+static const Card s_card_order[] = {
+  Card_ActivitySummary,
 #ifdef CONFIG_SERVICE_HRM
-  if (next == Card_HrSummary && !activity_is_hrm_present()) {
-    next = next + direction;
+  Card_HrSummary,
+#endif
+  Card_SleepSummary,    Card_EnergySummary,
+#ifdef CONFIG_SERVICE_HRM
+  Card_StressSummary,
+#endif
+  Card_BreatheSummary,
+};
+
+#ifdef CONFIG_SERVICE_HRM
+//! With heart rate monitoring off, its card only says how to turn it on, and there is no stress
+static const Card s_card_order_hr_disabled[] = {
+  Card_ActivitySummary, Card_SleepSummary, Card_EnergySummary, Card_BreatheSummary, Card_HrSummary,
+};
+#endif
+
+static bool prv_is_card_supported(Card card) {
+#ifdef CONFIG_SERVICE_HRM
+  if (card == Card_HrSummary || card == Card_StressSummary) {
+    return activity_is_hrm_present();
   }
-  // if heart rate is diabled, change the order of cards to Activity <-> Sleep <-> HR
-  else if (activity_is_hrm_present() && !activity_prefs_heart_rate_is_enabled()) {
-    if (current == Card_ActivitySummary) {
-      next = up ? Card_SleepSummary : BACK_TO_WATCHFACE;
-    } else if (current == Card_SleepSummary) {
-      next = up ? Card_HrSummary : Card_ActivitySummary;
-    } else if (current == Card_HrSummary) {
-      next = up ? CardCount : Card_SleepSummary;
-    }
+#endif
+  return true;
+}
+
+static int prv_get_next_card_idx(Card current, bool up) {
+  const Card *order = s_card_order;
+  int num_cards = PBL_ARRAY_SIZE(s_card_order);
+#ifdef CONFIG_SERVICE_HRM
+  if (activity_is_hrm_present() && !activity_prefs_heart_rate_is_enabled()) {
+    order = s_card_order_hr_disabled;
+    num_cards = PBL_ARRAY_SIZE(s_card_order_hr_disabled);
   }
 #endif
 
-  return next;
+  int i = 0;
+  while (i < num_cards && order[i] != current) {
+    i++;
+  }
+  do {
+    i += up ? 1 : -1;
+  } while (i >= 0 && i < num_cards && !prv_is_card_supported(order[i]));
+
+  if (i < 0) {
+    return BACK_TO_WATCHFACE;
+  }
+  return (i < num_cards) ? (int)order[i] : CardCount;
 }
 
 static Card prv_get_last_card_idx(void) {
@@ -369,8 +428,17 @@ HealthCardView *health_card_view_create(HealthData *health_data) {
   // set starting card based on launch args
   HealthLaunchArgs launch_args = {.args = app_launch_get_args()};
 
-  health_card_view->current_card_index =
-      (launch_args.card_type == HealthCardType_Sleep) ? Card_SleepSummary : Card_ActivitySummary;
+  switch (launch_args.card_type) {
+    case HealthCardType_Sleep:
+      health_card_view->current_card_index = Card_SleepSummary;
+      break;
+    case HealthCardType_Breathe:
+      health_card_view->current_card_index = Card_BreatheSummary;
+      break;
+    default:
+      health_card_view->current_card_index = Card_ActivitySummary;
+      break;
+  }
 
   // set window background
   prv_set_window_background_color(health_card_view);
@@ -420,6 +488,11 @@ void health_card_view_destroy(HealthCardView *health_card_view) {
   health_hr_summary_card_destroy(health_card_view->card_layers[Card_HrSummary]);
 #endif
   health_sleep_summary_card_destroy(health_card_view->card_layers[Card_SleepSummary]);
+  health_energy_summary_card_destroy(health_card_view->card_layers[Card_EnergySummary]);
+#ifdef CONFIG_SERVICE_HRM
+  health_stress_summary_card_destroy(health_card_view->card_layers[Card_StressSummary]);
+#endif
+  health_breathe_summary_card_destroy(health_card_view->card_layers[Card_BreatheSummary]);
   // destroy self
   window_deinit(&health_card_view->window);
   app_free(health_card_view);

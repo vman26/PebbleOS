@@ -153,6 +153,7 @@ static void prv_draw_heading(HealthDetailCard *detail_card, GContext *ctx,
       GPoint(separator_top_point.x,
              separator_top_point.y + header_rect.size.h - (separator_padding * 2) - 1);
 
+  graphics_context_set_stroke_color(ctx, gcolor_legible_over(heading->fill_color));
   graphics_draw_line(ctx, separator_top_point, separator_bot_point);
 
   // draw another line to make the width 2px

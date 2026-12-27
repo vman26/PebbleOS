@@ -26,6 +26,7 @@
 #include <pebble/services/activity/health_util.h>
 #include <pebble/services/activity/hr_util.h>
 #include <pebble/services/activity/insights_settings.h>
+#include <pebble/services/activity/vitals.h>
 #include <pebble/services/blob_db/api.h>
 #include <pebble/services/clock.h>
 #include <pebble/services/notifications/notifications.h>
@@ -66,6 +67,11 @@ typedef enum {
 // Consecutive sleep windows start at least 23h apart (DST), so a smaller move of the window
 // start comes from a UTC offset change, not from a new window.
 #define SLEEP_WINDOW_TZ_SHIFT_MAX (12 * PBL_SEC_PER_HOUR)
+
+// Stress has to be raised for this long before we suggest the breathing exercise
+#define STRESS_RAISED_MINUTES (20)
+// Suggest it at most once in this time, a reminder too many is stressful as well
+#define STRESS_NOTIF_INTERVAL (4 * PBL_SEC_PER_HOUR)
 
 typedef struct NotificationConfig {
   time_t notif_time;
@@ -147,6 +153,8 @@ typedef struct NapPinState {
 static NapPinState s_nap_pin_state;
 
 // Sleep and activity metric stats
+static time_t s_stress_notif_utc;
+
 static ActivityInsightMetricHistoryStats s_sleep_stats;
 static ActivityInsightMetricHistoryStats s_activity_stats;
 
@@ -2199,6 +2207,34 @@ void prv_process_activity_sessions(time_t now_utc) {
 }
 
 // ------------------------------------------------------------------------------------------------
+// Suggests the breathing exercise when stress stays raised
+static PBL_NOINLINE void prv_do_stress_raised(time_t now_utc) {
+  ActivityStress stress;
+  activity_get_stress(&stress);
+  if (stress.raised_minutes < STRESS_RAISED_MINUTES ||
+      prv_get_sleep_state() != ActivitySleepStateAwake ||
+      (s_stress_notif_utc && now_utc >= s_stress_notif_utc &&
+       (now_utc - s_stress_notif_utc) < STRESS_NOTIF_INTERVAL)) {
+    return;
+  }
+  s_stress_notif_utc = now_utc;
+
+  const NotificationConfig config = {
+    .notif_time = now_utc,
+    .insight_type = ActivityInsightType_StressRaised,
+    .icon_id = TIMELINE_RESOURCE_HEART,
+    .body = pbl_i18n_get("Your stress has been up for a while. Take a minute to breathe?",
+                         &s_stress_notif_utc),
+    .open_app = {
+      .enabled = true,
+      .health_card_type = HealthCardType_Breathe,
+    },
+  };
+  prv_create_and_push_notification(&config);
+  pbl_i18n_free_all(&s_stress_notif_utc);
+}
+
+// ------------------------------------------------------------------------------------------------
 void PBL_NOINLINE activity_insights_process_minute_data(time_t now_utc) {
   // Update our active stats - needs to happen each iteration to ensure it's current
   // If we're above the 'active' threshold, increment the number of consecutive active minutes,
@@ -2218,6 +2254,7 @@ void PBL_NOINLINE activity_insights_process_minute_data(time_t now_utc) {
   // Check activity insights
   if (activity_prefs_activity_insights_are_enabled()) {
     prv_do_activity_reward(now_utc);
+    prv_do_stress_raised(now_utc);
   }
 
   prv_do_activity_summary(now_utc);

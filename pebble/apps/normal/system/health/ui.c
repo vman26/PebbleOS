@@ -19,11 +19,9 @@
 
 #define HEALTH_INSET (18 + HEALTH_X_OFFSET / 5)
 
-// Draws the rounded pill background and the "TYPICAL <day>" header, common to
-// both the single-value and split layouts. Returns the pill rect with origin.y
-// already nudged up to compensate for the text renderer's top padding, so
-// callers can position their body rows relative to it.
-static GRect prv_render_typical_pill(GContext *ctx, Layer *layer, int pill_height) {
+#define TYPICAL_HEADER_SIZE (32)
+
+static void prv_format_typical_header(char *buffer, Layer *layer) {
   time_t now = pbl_realtime();
   struct pbl_tm time_tm;
   pbl_localtime_r(&now, &time_tm);
@@ -31,14 +29,19 @@ static GRect prv_render_typical_pill(GContext *ctx, Layer *layer, int pill_heigh
   pbl_strftime_r(weekday, sizeof(weekday), "%a", &time_tm);
   toupper_str(weekday);
 
-  char typical_text[32];
-  snprintf(typical_text, sizeof(typical_text), pbl_i18n_get("TYPICAL %s", layer), weekday);
+  snprintf(buffer, TYPICAL_HEADER_SIZE, pbl_i18n_get("TYPICAL %s", layer), weekday);
+}
 
+// Draws the rounded pill background and the header, common to both the
+// single-value and split layouts. Returns the pill rect with origin.y already
+// nudged up to compensate for the text renderer's top padding, so callers can
+// position their body rows relative to it.
+static GRect prv_render_pill(GContext *ctx, Layer *layer, const char *header, int pill_height) {
   // Push the pill lower by a third of the display's vertical health-offset.
   // Scales to the slack available — zero on legacy-sized displays (asterix,
-  // flint), a few px on taller displays (obelix, getafix). Applies to both
-  // activity and sleep cards on those taller displays; the extra breathing
-  // room reads better on both.
+  // flint), a few px on taller displays (obelix, getafix). Applies to
+  // all cards on those taller displays; the extra breathing
+  // room reads better on all.
   const int y =
       PBL_IF_RECT_ELSE(PBL_IF_BW_ELSE(122, 120), 125) + HEALTH_Y_OFFSET + HEALTH_Y_OFFSET / 3;
   GRect rect = GRect(0, y, layer->bounds.size.w, pill_height);
@@ -59,17 +62,33 @@ static GRect prv_render_typical_pill(GContext *ctx, Layer *layer, int pill_heigh
 
   graphics_context_set_text_color(ctx, text_color);
 
-  // Row 1: TYPICAL <day>, full width.
+  // Row 1: the header, full width.
   GRect header_rect = rect;
   header_rect.size.h = 16;
-  graphics_draw_text(ctx, typical_text, font, header_rect, GTextOverflowModeWordWrap,
+  graphics_draw_text(ctx, header, font, header_rect, GTextOverflowModeWordWrap,
                      GTextAlignmentCenter, nullptr);
 
   return rect;
 }
 
 void health_ui_render_typical_text_box(GContext *ctx, Layer *layer, const char *value_text) {
-  GRect rect = prv_render_typical_pill(ctx, layer, PBL_IF_RECT_ELSE(35, 36));
+  char header[TYPICAL_HEADER_SIZE];
+  prv_format_typical_header(header, layer);
+  health_ui_render_text_box(ctx, layer, header, value_text);
+}
+
+void health_ui_render_split_typical_text_box(GContext *ctx, Layer *layer, const char *left_value,
+                                             const char *left_label, const char *right_value,
+                                             const char *right_label) {
+  char header[TYPICAL_HEADER_SIZE];
+  prv_format_typical_header(header, layer);
+  health_ui_render_split_text_box(ctx, layer, header, left_value, left_label, right_value,
+                                  right_label);
+}
+
+void health_ui_render_text_box(GContext *ctx, Layer *layer, const char *header,
+                               const char *value_text) {
+  GRect rect = prv_render_pill(ctx, layer, header, PBL_IF_RECT_ELSE(35, 36));
 
   const GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
 
@@ -81,10 +100,10 @@ void health_ui_render_typical_text_box(GContext *ctx, Layer *layer, const char *
                      GTextAlignmentCenter, nullptr);
 }
 
-void health_ui_render_split_typical_text_box(GContext *ctx, Layer *layer, const char *left_value,
-                                             const char *left_label, const char *right_value,
-                                             const char *right_label) {
-  GRect rect = prv_render_typical_pill(ctx, layer, 53);
+void health_ui_render_split_text_box(GContext *ctx, Layer *layer, const char *header,
+                                     const char *left_value, const char *left_label,
+                                     const char *right_value, const char *right_label) {
+  GRect rect = prv_render_pill(ctx, layer, header, 53);
 
   const GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD);
   const GFont small_font = fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD);
