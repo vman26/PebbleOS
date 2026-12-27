@@ -32,3 +32,25 @@ void health_ui_render_typical_text_box(GContext *ctx, Layer *layer, const char *
 void health_ui_render_split_typical_text_box(GContext *ctx, Layer *layer, const char *left_value,
                                              const char *left_label, const char *right_value,
                                              const char *right_label);
+
+//! Like health_ui_render_typical_text_box(), with another header.
+//!
+//! @param ctx Graphics context to draw with.
+//! @param layer Layer to render into.
+//! @param header Text of the upper line.
+//! @param value_text Text of the lower line.
+void health_ui_render_text_box(GContext *ctx, Layer *layer, const char *header,
+                               const char *value_text);
+
+//! Like health_ui_render_split_typical_text_box(), with another header.
+//!
+//! @param ctx Graphics context to draw with.
+//! @param layer Layer to render into.
+//! @param header Text of the upper line.
+//! @param left_value  Value for the left column (top).
+//! @param left_label  Label for the left column (bottom).
+//! @param right_value Value for the right column (top).
+//! @param right_label Label for the right column (bottom).
+void health_ui_render_split_text_box(GContext *ctx, Layer *layer, const char *header,
+                                     const char *left_value, const char *left_label,
+                                     const char *right_value, const char *right_label);
