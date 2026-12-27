@@ -6,6 +6,7 @@
 #include <pbl/util/units.h>
 
 #include <pebble/services/activity/activity.h>
+#include <pebble/services/activity/energy.h>
 
 typedef struct {
   int32_t sum;
@@ -54,6 +55,8 @@ typedef struct HealthData {
   int32_t hr_zone1_minutes;
   int32_t hr_zone2_minutes;
   int32_t hr_zone3_minutes;
+
+  ActivityEnergy energy; //!< Energy score and what changed it today
 } HealthData;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -200,3 +203,19 @@ int32_t health_data_hr_get_zone3_minutes(HealthData *health_data);
 //! @param minute_bpm Filled with PBL_MIN_PER_DAY entries, 0 where there is no reading
 //! @return Number of minutes of today so far, including the current one
 uint16_t health_data_hr_get_today_bpm(uint8_t *minute_bpm);
+
+//! Update the energy score
+//! @param health_data A pointer to the health data to use
+void health_data_update_energy(HealthData *health_data);
+
+//! Get the energy score, 0-100
+//! @param health_data A pointer to the health data to use
+uint8_t health_data_energy_get_score(HealthData *health_data);
+
+//! Get the points of energy charged today
+//! @param health_data A pointer to the health data to use
+int32_t health_data_energy_get_charged(HealthData *health_data);
+
+//! Get the points of energy used today
+//! @param health_data A pointer to the health data to use
+int32_t health_data_energy_get_used(HealthData *health_data);

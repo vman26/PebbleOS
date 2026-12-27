@@ -4,6 +4,7 @@
 #include "card_view.h"
 
 #include "activity_summary_card.h"
+#include "energy_summary_card.h"
 #include "hr_summary_card.h"
 #include "sleep_summary_card.h"
 
@@ -28,6 +29,7 @@ typedef enum {
   Card_HrSummary,
 #endif
   Card_SleepSummary,
+  Card_EnergySummary,
   CardCount
 } Card;
 
@@ -55,6 +57,7 @@ static Layer *(*s_card_view_create[CardCount])(HealthData *health_data) = {
   [Card_HrSummary] = health_hr_summary_card_create,
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_create,
+  [Card_EnergySummary] = health_energy_summary_card_create,
 };
 
 static void (*s_card_view_select_click_handler[CardCount])(Layer *layer) = {
@@ -63,6 +66,7 @@ static void (*s_card_view_select_click_handler[CardCount])(Layer *layer) = {
   [Card_HrSummary] = health_hr_summary_card_select_click_handler,
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_select_click_handler,
+  [Card_EnergySummary] = health_energy_summary_card_select_click_handler,
 };
 
 static GColor (*s_card_view_get_bg_color[CardCount])(Layer *layer) = {
@@ -71,6 +75,7 @@ static GColor (*s_card_view_get_bg_color[CardCount])(Layer *layer) = {
   [Card_HrSummary] = health_hr_summary_card_get_bg_color,
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_get_bg_color,
+  [Card_EnergySummary] = health_energy_summary_card_get_bg_color,
 };
 
 static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
@@ -79,6 +84,7 @@ static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
   [Card_HrSummary] = health_hr_summary_show_select_indicator,
 #endif
   [Card_SleepSummary] = health_sleep_summary_show_select_indicator,
+  [Card_EnergySummary] = health_energy_summary_show_select_indicator,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -92,6 +98,7 @@ static const Card s_card_order[] = {
   Card_HrSummary,
 #endif
   Card_SleepSummary,
+  Card_EnergySummary,
 };
 
 #ifdef CONFIG_SERVICE_HRM
@@ -99,6 +106,7 @@ static const Card s_card_order[] = {
 static const Card s_card_order_hr_disabled[] = {
   Card_ActivitySummary,
   Card_SleepSummary,
+  Card_EnergySummary,
   Card_HrSummary,
 };
 #endif
@@ -449,6 +457,7 @@ void health_card_view_destroy(HealthCardView *health_card_view) {
   health_hr_summary_card_destroy(health_card_view->card_layers[Card_HrSummary]);
 #endif
   health_sleep_summary_card_destroy(health_card_view->card_layers[Card_SleepSummary]);
+  health_energy_summary_card_destroy(health_card_view->card_layers[Card_EnergySummary]);
   // destroy self
   window_deinit(&health_card_view->window);
   app_free(health_card_view);
