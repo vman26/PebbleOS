@@ -3,6 +3,7 @@
 
 #include "stress_summary_card.h"
 
+#include "stress_detail_card.h"
 #include "ui.h"
 
 #include <stdio.h>
@@ -206,6 +207,10 @@ static void prv_base_layer_update_proc(Layer *base_layer, GContext *ctx) {
   prv_render_today(ctx, base_layer, data->health_data);
 }
 
+static void prv_stress_detail_card_unload_callback(Window *window) {
+  health_stress_detail_card_destroy(window);
+}
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // API Functions
 //
@@ -221,6 +226,12 @@ Layer *health_stress_summary_card_create(HealthData *health_data) {
 }
 
 void health_stress_summary_card_select_click_handler(Layer *layer) {
+  HealthStressSummaryCardData *data = layer_get_data(layer);
+  Window *window = health_stress_detail_card_create(data->health_data);
+  window_set_window_handlers(window, &(WindowHandlers){
+                                       .unload = prv_stress_detail_card_unload_callback,
+                                     });
+  app_window_stack_push(window, true);
 }
 
 void health_stress_summary_card_destroy(Layer *base_layer) {
@@ -233,5 +244,5 @@ GColor health_stress_summary_card_get_bg_color(Layer *layer) {
 }
 
 bool health_stress_summary_show_select_indicator(Layer *layer) {
-  return false;
+  return true;
 }
