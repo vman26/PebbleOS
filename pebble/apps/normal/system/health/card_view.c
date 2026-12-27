@@ -4,6 +4,7 @@
 #include "card_view.h"
 
 #include "activity_summary_card.h"
+#include "breathe_summary_card.h"
 #include "energy_summary_card.h"
 #include "hr_summary_card.h"
 #include "sleep_summary_card.h"
@@ -34,6 +35,7 @@ typedef enum {
 #ifdef CONFIG_SERVICE_HRM
   Card_StressSummary,
 #endif
+  Card_BreatheSummary,
   CardCount
 } Card;
 
@@ -65,6 +67,7 @@ static Layer *(*s_card_view_create[CardCount])(HealthData *health_data) = {
 #ifdef CONFIG_SERVICE_HRM
   [Card_StressSummary] = health_stress_summary_card_create,
 #endif
+  [Card_BreatheSummary] = health_breathe_summary_card_create,
 };
 
 static void (*s_card_view_select_click_handler[CardCount])(Layer *layer) = {
@@ -77,6 +80,7 @@ static void (*s_card_view_select_click_handler[CardCount])(Layer *layer) = {
 #ifdef CONFIG_SERVICE_HRM
   [Card_StressSummary] = health_stress_summary_card_select_click_handler,
 #endif
+  [Card_BreatheSummary] = health_breathe_summary_card_select_click_handler,
 };
 
 static GColor (*s_card_view_get_bg_color[CardCount])(Layer *layer) = {
@@ -89,6 +93,7 @@ static GColor (*s_card_view_get_bg_color[CardCount])(Layer *layer) = {
 #ifdef CONFIG_SERVICE_HRM
   [Card_StressSummary] = health_stress_summary_card_get_bg_color,
 #endif
+  [Card_BreatheSummary] = health_breathe_summary_card_get_bg_color,
 };
 
 static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
@@ -101,6 +106,7 @@ static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
 #ifdef CONFIG_SERVICE_HRM
   [Card_StressSummary] = health_stress_summary_show_select_indicator,
 #endif
+  [Card_BreatheSummary] = health_breathe_summary_show_select_indicator,
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -117,15 +123,13 @@ static const Card s_card_order[] = {
 #ifdef CONFIG_SERVICE_HRM
   Card_StressSummary,
 #endif
+  Card_BreatheSummary,
 };
 
 #ifdef CONFIG_SERVICE_HRM
 //! With heart rate monitoring off, its card only says how to turn it on, and there is no stress
 static const Card s_card_order_hr_disabled[] = {
-  Card_ActivitySummary,
-  Card_SleepSummary,
-  Card_EnergySummary,
-  Card_HrSummary,
+  Card_ActivitySummary, Card_SleepSummary, Card_EnergySummary, Card_BreatheSummary, Card_HrSummary,
 };
 #endif
 
@@ -479,6 +483,7 @@ void health_card_view_destroy(HealthCardView *health_card_view) {
 #ifdef CONFIG_SERVICE_HRM
   health_stress_summary_card_destroy(health_card_view->card_layers[Card_StressSummary]);
 #endif
+  health_breathe_summary_card_destroy(health_card_view->card_layers[Card_BreatheSummary]);
   // destroy self
   window_deinit(&health_card_view->window);
   app_free(health_card_view);
