@@ -9,7 +9,10 @@ pebble_unit_test(test_activity
     pebble/apps/common/services/activity/activity_metrics.c
     pebble/apps/common/services/activity/activity_sessions.c
     pebble/apps/common/services/activity/activity_calculators.c
+    pebble/apps/common/services/activity/energy.c
     pebble/apps/common/services/activity/hr_util.c
+    pebble/apps/common/services/activity/stress.c
+    pebble/apps/common/services/activity/vitals.c
     pebble/apps/normal/shell/normal/prefs.c
     pebble/tests/unit/support/stubs/stubs_system_resource.c
     pebble/tests/unit/support/fakes/fake_accel_service.c
