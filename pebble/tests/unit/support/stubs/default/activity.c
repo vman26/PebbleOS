@@ -127,6 +127,10 @@ bool PBL_WEAK activity_get_energy(ActivityEnergy *energy) {
   return false;
 }
 
+bool PBL_WEAK activity_get_stress(ActivityStress *stress) {
+  return false;
+}
+
 bool PBL_WEAK activity_is_hrm_present(void) {
   return true;
 }

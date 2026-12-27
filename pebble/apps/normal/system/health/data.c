@@ -146,6 +146,7 @@ void health_data_update(HealthData *health_data) {
   prv_update_hr_zone_minutes(health_data);
 
   health_data_update_energy(health_data);
+  health_data_update_stress(health_data);
 }
 
 void health_data_update_step_derived_metrics(HealthData *health_data) {
@@ -364,4 +365,22 @@ int32_t health_data_energy_get_used(HealthData *health_data) {
 
 int32_t health_data_energy_get_used_by(HealthData *health_data, ActivityEnergyUse use) {
   return prv_energy_points(health_data->energy.used[use]);
+}
+
+void health_data_update_stress(HealthData *health_data) {
+  if (!activity_get_stress(&health_data->stress)) {
+    health_data->stress = (ActivityStress){.current = ACTIVITY_STRESS_NONE};
+  }
+}
+
+uint8_t health_data_stress_get_current(HealthData *health_data) {
+  return health_data->stress.current;
+}
+
+uint8_t health_data_stress_get_average(HealthData *health_data) {
+  return activity_stress_get_average(&health_data->stress);
+}
+
+int32_t health_data_stress_get_minutes(HealthData *health_data, ActivityStressLevel level) {
+  return health_data->stress.level_minutes[level];
 }

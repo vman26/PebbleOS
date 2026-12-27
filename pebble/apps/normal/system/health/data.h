@@ -7,6 +7,7 @@
 
 #include <pebble/services/activity/activity.h>
 #include <pebble/services/activity/energy.h>
+#include <pebble/services/activity/stress.h>
 
 typedef struct {
   int32_t sum;
@@ -57,6 +58,7 @@ typedef struct HealthData {
   int32_t hr_zone3_minutes;
 
   ActivityEnergy energy; //!< Energy score and what changed it today
+  ActivityStress stress; //!< Stress of today
 } HealthData;
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -224,3 +226,20 @@ int32_t health_data_energy_get_used(HealthData *health_data);
 //! @param health_data A pointer to the health data to use
 //! @param use What used it
 int32_t health_data_energy_get_used_by(HealthData *health_data, ActivityEnergyUse use);
+
+//! Update the stress
+//! @param health_data A pointer to the health data to use
+void health_data_update_stress(HealthData *health_data);
+
+//! Get the current stress score, ACTIVITY_STRESS_MOVING or ACTIVITY_STRESS_NONE
+//! @param health_data A pointer to the health data to use
+uint8_t health_data_stress_get_current(HealthData *health_data);
+
+//! Get the average stress score of today, ACTIVITY_STRESS_NONE if there is none
+//! @param health_data A pointer to the health data to use
+uint8_t health_data_stress_get_average(HealthData *health_data);
+
+//! Get the minutes spent at a stress level today
+//! @param health_data A pointer to the health data to use
+//! @param level The level
+int32_t health_data_stress_get_minutes(HealthData *health_data, ActivityStressLevel level);

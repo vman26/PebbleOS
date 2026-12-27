@@ -7,6 +7,7 @@
 #include "energy_summary_card.h"
 #include "hr_summary_card.h"
 #include "sleep_summary_card.h"
+#include "stress_summary_card.h"
 
 #include <pbl/util/size.h>
 
@@ -30,6 +31,9 @@ typedef enum {
 #endif
   Card_SleepSummary,
   Card_EnergySummary,
+#ifdef CONFIG_SERVICE_HRM
+  Card_StressSummary,
+#endif
   CardCount
 } Card;
 
@@ -58,6 +62,9 @@ static Layer *(*s_card_view_create[CardCount])(HealthData *health_data) = {
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_create,
   [Card_EnergySummary] = health_energy_summary_card_create,
+#ifdef CONFIG_SERVICE_HRM
+  [Card_StressSummary] = health_stress_summary_card_create,
+#endif
 };
 
 static void (*s_card_view_select_click_handler[CardCount])(Layer *layer) = {
@@ -67,6 +74,9 @@ static void (*s_card_view_select_click_handler[CardCount])(Layer *layer) = {
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_select_click_handler,
   [Card_EnergySummary] = health_energy_summary_card_select_click_handler,
+#ifdef CONFIG_SERVICE_HRM
+  [Card_StressSummary] = health_stress_summary_card_select_click_handler,
+#endif
 };
 
 static GColor (*s_card_view_get_bg_color[CardCount])(Layer *layer) = {
@@ -76,6 +86,9 @@ static GColor (*s_card_view_get_bg_color[CardCount])(Layer *layer) = {
 #endif
   [Card_SleepSummary] = health_sleep_summary_card_get_bg_color,
   [Card_EnergySummary] = health_energy_summary_card_get_bg_color,
+#ifdef CONFIG_SERVICE_HRM
+  [Card_StressSummary] = health_stress_summary_card_get_bg_color,
+#endif
 };
 
 static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
@@ -85,6 +98,9 @@ static bool (*s_card_view_show_select_indicator[CardCount])(Layer *layer) = {
 #endif
   [Card_SleepSummary] = health_sleep_summary_show_select_indicator,
   [Card_EnergySummary] = health_energy_summary_show_select_indicator,
+#ifdef CONFIG_SERVICE_HRM
+  [Card_StressSummary] = health_stress_summary_show_select_indicator,
+#endif
 };
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -97,12 +113,14 @@ static const Card s_card_order[] = {
 #ifdef CONFIG_SERVICE_HRM
   Card_HrSummary,
 #endif
-  Card_SleepSummary,
-  Card_EnergySummary,
+  Card_SleepSummary,    Card_EnergySummary,
+#ifdef CONFIG_SERVICE_HRM
+  Card_StressSummary,
+#endif
 };
 
 #ifdef CONFIG_SERVICE_HRM
-//! With heart rate monitoring off, its card only says how to turn it on
+//! With heart rate monitoring off, its card only says how to turn it on, and there is no stress
 static const Card s_card_order_hr_disabled[] = {
   Card_ActivitySummary,
   Card_SleepSummary,
@@ -113,7 +131,7 @@ static const Card s_card_order_hr_disabled[] = {
 
 static bool prv_is_card_supported(Card card) {
 #ifdef CONFIG_SERVICE_HRM
-  if (card == Card_HrSummary) {
+  if (card == Card_HrSummary || card == Card_StressSummary) {
     return activity_is_hrm_present();
   }
 #endif
@@ -458,6 +476,9 @@ void health_card_view_destroy(HealthCardView *health_card_view) {
 #endif
   health_sleep_summary_card_destroy(health_card_view->card_layers[Card_SleepSummary]);
   health_energy_summary_card_destroy(health_card_view->card_layers[Card_EnergySummary]);
+#ifdef CONFIG_SERVICE_HRM
+  health_stress_summary_card_destroy(health_card_view->card_layers[Card_StressSummary]);
+#endif
   // destroy self
   window_deinit(&health_card_view->window);
   app_free(health_card_view);
