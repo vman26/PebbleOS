@@ -7,6 +7,7 @@ set(sources
   activity_insights.c
   activity_metrics.c
   activity_sessions.c
+  energy.c
   health_events.c
   health_permission.c
   health_util.c

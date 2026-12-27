@@ -28,6 +28,12 @@ pebble_unit_test(test_activity
   FUZZ
 )
 
+pebble_unit_test(test_activity_energy
+  SOURCES
+    pebble/apps/common/services/activity/energy.c
+    pebble/apps/common/services/activity/stress.c
+)
+
 pebble_unit_test(test_activity_insights
   MODULES settings time rand
   SOURCES
